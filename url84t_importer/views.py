@@ -1,7 +1,26 @@
 from django.shortcuts import render, redirect
 from django.contrib import messages
+from django.http import JsonResponse
+from django.apps import apps
 from .forms import CSVUploadForm
 from .services.csv_import_service import CSVImportService  # Import the service
+
+def get_model_fields(request):
+    """
+    Returns a list of fields for the specified model.
+    """
+    app_label = request.GET.get('app_label')
+    model_name = request.GET.get('model_name')
+
+    try:
+        Model = apps.get_model(app_label, model_name)
+        fields = [field.name for field in Model._meta.get_fields() if not field.is_relation]
+        return JsonResponse({'fields': fields})
+    except LookupError:
+        return JsonResponse({'error': 'Invalid app label or model name'}, status=400)
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
 
 def upload_csv(request):
     if request.method == 'POST':

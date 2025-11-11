@@ -8,8 +8,8 @@
             $(document).ready(function() {
                 // Function to fetch and populate model fields
                 function populateModelFields(dataMapId) {
-                    var appLabel = $('#id_fieldmap_set-' + dataMapId + '-model_field option:selected').val();
-                    var modelName = $('#id_fieldmap_set-' + dataMapId + '-model_field option:selected').text();
+                    var appLabel = $('#id_fieldmap_set-' + dataMapId + '-model_select option:selected').val();
+                    var modelName = $('#id_fieldmap_set-' + dataMapId + '-model_select option:selected').text();
 
                     $.ajax({
                         url: '/get_model_fields/',  // Replace with your actual URL
@@ -19,7 +19,7 @@
                         },
                         dataType: 'json',
                         success: function(data) {
-                            var fieldSelect = $('#id_fieldmap_set-' + dataMapId + '-model_field');
+                            var fieldSelect = $('#id_fieldmap_set-' + dataMapId + '-model_field_select');
                             fieldSelect.empty();  // Clear existing options
                             $.each(data.fields, function(index, field) {
                                 fieldSelect.append($('<option>', {
@@ -35,17 +35,20 @@
                 }
 
                 // Bind change event to model selection dropdown
-                $('select[id^="id_fieldmap_set-"][id$="-model_field"]').change(function() {
+                $('select[id^="id_fieldmap_set-"][id$="-model_select"]').change(function() {
                     var dataMapId = $(this).attr('id').split('-')[1];
                     populateModelFields(dataMapId);
                 });
 
                 // Initial population for existing DataMaps
-                $('select[id^="id_fieldmap_set-"][id$="-model_field"]').each(function() {
+                $('select[id^="id_fieldmap_set-"][id$="-model_select"]').each(function() {
                     var dataMapId = $(this).attr('id').split('-')[1];
                     populateModelFields(dataMapId);
                 });
             });
         })(django.jQuery);
     </script>
+    {% for inline_admin_form in inline_admin_formset.forms %}
+        {{ inline_admin_form.model_field }}
+    {% endfor %}
 {% endblock %}

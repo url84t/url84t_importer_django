@@ -20,17 +20,13 @@ class DataMapAdmin(admin.ModelAdmin):
 
 
 class FieldMapForm(forms.ModelForm):
-    model_field = forms.ChoiceField(
-        choices=[]
-    )
+    model_field = forms.CharField(widget=forms.HiddenInput(), required=False)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if 'instance' in kwargs and kwargs['instance']:
             data_map = kwargs['instance'].data_map
             available_models = data_map.get_available_models()
-            self.fields['model_field'].choices = available_models
-
 
     class Meta:
         model = FieldMap

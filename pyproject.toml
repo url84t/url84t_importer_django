@@ -1,0 +1,24 @@
+[project]
+name = "url84t-importer-django"
+version = "0.1.0"
+description = "Mappable importer for data importing from files into Django models."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "django>=4.2.26",
+    "pandas>=2.3.3",
+    "python-decouple>=3.8",
+]
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+
+[dependency-groups]
+dev = [
+    "black>=25.11.0",
+    "flake8>=7.3.0",
+    "pytest>=8.4.2",
+]
+

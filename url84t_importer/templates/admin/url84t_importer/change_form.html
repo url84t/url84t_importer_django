@@ -2,7 +2,7 @@
 
 {% block admin_form_field_sets %}
     {{ block.super }}
-
+<h3 style="color:rebeccapurple">CUSTOM TEMPLATE THINGY</h3>
     <script>
         (function($) {
             $(document).ready(function() {
@@ -12,7 +12,7 @@
                     var modelName = $('#id_fieldmap_set-' + dataMapId + '-model_select option:selected').text();
 
                     $.ajax({
-                        url: '/get_model_fields/',  // Replace with your actual URL
+                        url: '{% url "get_model_fields" %}',
                         data: {
                             app_label: appLabel,
                             model_name: modelName

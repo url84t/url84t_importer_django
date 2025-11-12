@@ -14,7 +14,7 @@ class DataMapAdmin(admin.ModelAdmin):
 
     def get_inline_instances(self, request, obj=None):
         if obj:  # Only show FieldMapInline if a DataMap instance exists
-            return [FieldMapInline(self.model, self.admin_site, obj=obj)]
+            return [FieldMapInline(self.model, self.admin_site)]
         else:
             return []
 

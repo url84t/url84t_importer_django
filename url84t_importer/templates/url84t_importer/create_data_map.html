@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <h1>Create Data Mapping</h1>
+    
+    {% if not data_map_form %}
+    <!-- Step 1: Upload CSV for preview -->
+    <div class="step-container">
+        <h2>Step 1: Upload a CSV file</h2>
+        <form method="GET" enctype="multipart/form-data">
+            {% csrf_token %}
+            {{ preview_form.as_p }}
+            <button type="submit" name="preview_csv" class="btn btn-primary">Preview CSV</button>
+        </form>
+    </div>
+    {% else %}
+    <!-- Step 2: Create mapping -->
+    <div class="step-container">
+        <h2>Step 2: Create your mapping</h2>
+        
+        <!-- Data Map Form -->
+        <form id="mapping-form" method="POST">
+            {% csrf_token %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h3 class="mb-0">Mapping Information</h3>
+                </div>
+                <div class="card-body">
+                    {{ data_map_form.as_p }}
+                </div>
+            </div>
+            
+            <!-- Model Selection -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h3 class="mb-0">Target Model</h3>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label for="model-selector">Select Model:</label>
+                        <select id="model-selector" class="form-control">
+                            <option value="">Select a model</option>
+                            {% for model_value, model_name in available_models %}
+                            <option value="{{ model_value }}">{{ model_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Field Mapping -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="mb-0">Field Mapping</h3>
+                </div>
+                <div class="card-body">
+                    <div class="field-mapping-container">
+                        <div class="row header-row">
+                            <div class="col-5">CSV Field</div>
+                            <div class="col-2"></div>
+                            <div class="col-5">Model Field</div>
+                        </div>
+                        
+                        {{ field_map_formset.management_form }}
+                        
+                        <div id="field-mapping-rows">
+                            {% for form in field_map_formset %}
+                            <div class="row mapping-row mb-2">
+                                <div class="col-5 csv-field">
+                                    {{ form.csv_header }}
+                                    <span class="csv-header-display">{{ csv_headers|index:forloop.counter0 }}</span>
+                                </div>
+                                <div class="col-2 text-center">
+                                    <i class="fas fa-arrow-right"></i>
+                                </div>
+                                <div class="col-5 model-field">
+                                    <select name="{{ form.prefix }}-model_field" class="form-control model-field-select">
+                                        <option value="">-- Select field --</option>
+                                        <!-- Options will be populated via JavaScript -->
+                                    </select>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Submit Button -->
+            <div class="mt-4">
+                <button type="submit" class="btn btn-success">Save Data Map</button>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+$(document).ready(function() {
+    // When model selector changes, fetch fields
+    $('#model-selector').change(function() {
+        var selectedModel = $(this).val();
+        if (selectedModel) {
+            $.ajax({
+                url: '{% url "get_model_fields" %}',
+                data: { 'model': selectedModel },
+                dataType: 'json',
+                success: function(data) {
+                    // Populate all model field dropdowns with the same options
+                    $('.model-field-select').each(function() {
+                        var select = $(this);
+                        select.empty();
+                        select.append('<option value="">-- Select field --</option>');
+                        
+                        // Add each field as an option
+                        $.each(data.fields, function(i, field) {
+                            select.append(
+                                $('<option></option>')
+                                    .attr('value', field.path)
+                                    .text(field.name + ' (' + field.type + ')')
+                            );
+                        });
+                    });
+                }
+            });
+        }
+    });
+    
+    // For a more advanced interface, you could add drag-and-drop functionality here
+    // using a library like SortableJS
+});
+</script>
+
+<style>
+.field-mapping-container {
+    max-height: 500px;
+    overflow-y: auto;
+}
+.mapping-row {
+    padding: 10px;
+    border-radius: 5px;
+    background-color: #f8f9fa;
+    margin-bottom: 5px;
+    display: flex;
+    align-items: center;
+}
+.csv-header-display {
+    font-weight: bold;
+    display: block;
+    padding: 6px;
+    background-color: #e9ecef;
+    border-radius: 4px;
+}
+@media (max-width: 768px) {
+    .mapping-row {
+        flex-direction: column;
+    }
+    .col-5, .col-2 {
+        width: 100%;
+        text-align: center;
+        margin-bottom: 5px;
+    }
+    .col-2 i {
+        transform: rotate(90deg);
+        margin: 10px 0;
+    }
+}
+</style>
+{% endblock %}

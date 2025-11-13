@@ -69,7 +69,7 @@
                             <div class="row mapping-row mb-2">
                                 <div class="col-5 csv-field">
                                     {{ form.csv_header }}
-                                    <span class="csv-header-display">{{ csv_headers|index:forloop.counter0 }}</span>
+                                    <span class="csv-header-display">{{ csv_headers|slice:forloop.counter0|length|add:forloop.counter0 }}</span>
                                 </div>
                                 <div class="col-2 text-center">
                                     <i class="fas fa-arrow-right"></i>

@@ -119,6 +119,7 @@ def create_data_map(request):
         'field_map_formset': field_map_formset,
         'csv_headers': csv_headers,
         'available_models': available_models if 'available_models' in locals() else [],
+        'enumerate_headers': list(enumerate(csv_headers)) if csv_headers else [],  # Add this line
     })
 
 def get_model_fields(request):

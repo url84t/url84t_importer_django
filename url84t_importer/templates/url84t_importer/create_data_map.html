@@ -1,4 +1,5 @@
-{% extends "url84t_importer/base.html" %}
+{% extends "base.html" %}
+{% load url84t_importer_extras %}
 
 {% block content %}
 <div class="container">
@@ -8,7 +9,7 @@
     <!-- Step 1: Upload CSV for preview -->
     <div class="step-container">
         <h2>Step 1: Upload a CSV file</h2>
-        <form method="GET" enctype="multipart/form-data">
+        <form method="POST" enctype="multipart/form-data">
             {% csrf_token %}
             {{ preview_form.as_p }}
             <button type="submit" name="preview_csv" class="btn btn-primary">Preview CSV</button>
@@ -69,7 +70,7 @@
                             <div class="row mapping-row mb-2">
                                 <div class="col-5 csv-field">
                                     {{ form.csv_header }}
-                                    <span class="csv-header-display">{{ csv_headers|slice:forloop.counter0|length|add:forloop.counter0 }}</span>
+                                    <span class="csv-header-display">{{ csv_headers|index:forloop.counter0 }}</span>
                                 </div>
                                 <div class="col-2 text-center">
                                     <i class="fas fa-arrow-right"></i>
@@ -126,9 +127,6 @@ $(document).ready(function() {
             });
         }
     });
-    
-    // For a more advanced interface, you could add drag-and-drop functionality here
-    // using a library like SortableJS
 });
 </script>
 

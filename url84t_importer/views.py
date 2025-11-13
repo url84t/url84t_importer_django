@@ -57,69 +57,80 @@ def upload_csv(request):
 def create_data_map(request):
     """View for creating a new data map with CSV preview and field mapping."""
     if request.method == 'POST':
-        # Handle form submission
-        data_map_form = DataMapForm(request.POST)
-        field_map_formset = FieldMapFormSet(request.POST)
-        
-        if data_map_form.is_valid() and field_map_formset.is_valid():
-            # Save the data map
-            data_map = data_map_form.save()
+        # Check if this is the first step (CSV preview) or second step (form submission)
+        if 'preview_csv' in request.POST:
+            # Handle CSV preview
+            preview_form = CSVPreviewForm(request.POST, request.FILES)
+            if preview_form.is_valid() and 'csv_file' in request.FILES:
+                csv_file = request.FILES['csv_file']
+                
+                # Read CSV headers
+                csv_data = csv_file.read().decode('utf-8')
+                reader = csv.reader(csv_data.splitlines())
+                csv_headers = next(reader)  # Get headers
+                
+                # Create initial form with csv file info
+                data_map_form = DataMapForm(initial={
+                    'name': csv_file.name.replace('.csv', ''),
+                    'delimiter': ',',
+                    'encoding': 'utf-8',
+                })
+                
+                # Get available models
+                available_models = []
+                for app_config in apps.get_app_configs():
+                    for model in app_config.get_models():
+                        if model._meta.app_label not in ['admin', 'contenttypes', 'auth', 'sessions']:
+                            available_models.append(
+                                (f"{model._meta.app_label}.{model.__name__}", 
+                                 f"{model._meta.verbose_name}")
+                            )
+                
+                # Create forms for field mapping
+                FieldMapFormSet = formset_factory(FieldMapForm, extra=len(csv_headers))
+                initial_data = [{'csv_header': header} for header in csv_headers]
+                field_map_formset = FieldMapFormSet(initial=initial_data)
+                
+                return render(request, 'url84t_importer/create_data_map.html', {
+                    'preview_form': preview_form,
+                    'data_map_form': data_map_form,
+                    'field_map_formset': field_map_formset,
+                    'csv_headers': csv_headers,
+                    'available_models': available_models,
+                    'enumerate_headers': list(enumerate(csv_headers)),  # Add this line
+                })
+            else:
+                # Invalid form, show errors
+                return render(request, 'url84t_importer/create_data_map.html', {
+                    'preview_form': preview_form
+                })
+        else:
+            # Handle form submission (step 2)
+            data_map_form = DataMapForm(request.POST)
+            field_map_formset = FieldMapFormSet(request.POST)
             
-            # Save field mappings
-            for form in field_map_formset:
-                if form.cleaned_data and form.cleaned_data.get('csv_header'):
-                    field_map = form.save(commit=False)
-                    field_map.data_map = data_map
-                    field_map.save()
-            
-            messages.success(request, "Data map created successfully.")
-            return redirect('data_map_list')
+            if data_map_form.is_valid() and field_map_formset.is_valid():
+                # Save the data map
+                data_map = data_map_form.save()
+                
+                # Save field mappings
+                for form in field_map_formset:
+                    if form.cleaned_data and form.cleaned_data.get('csv_header') and form.cleaned_data.get('model_field'):
+                        field_map = FieldMap(
+                            data_map=data_map,
+                            csv_header=form.cleaned_data['csv_header'],
+                            model_field=form.cleaned_data['model_field']
+                        )
+                        field_map.save()
+                
+                messages.success(request, "Data map created successfully.")
+                return redirect('upload_csv')  # Redirect to upload page
     else:
         # Initial GET - show CSV upload form
         preview_form = CSVPreviewForm()
-        data_map_form = None
-        field_map_formset = None
-        csv_headers = []
-        model_fields = {}
-        
-        # If CSV file uploaded for preview
-        if 'preview_csv' in request.GET and request.FILES.get('csv_file'):
-            csv_file = request.FILES.get('csv_file')
-            
-            # Read CSV headers
-            csv_data = csv_file.read().decode('utf-8')
-            reader = csv.reader(csv_data.splitlines())
-            csv_headers = next(reader)  # Get headers
-            
-            # Create initial form with csv file info
-            data_map_form = DataMapForm(initial={
-                'name': csv_file.name.replace('.csv', ''),
-                'delimiter': ',',
-                'encoding': 'utf-8',
-            })
-            
-            # Get available models
-            available_models = []
-            for app_config in apps.get_app_configs():
-                for model in app_config.get_models():
-                    if model._meta.app_label != 'admin':
-                        available_models.append(
-                            (f"{model._meta.app_label}.{model.__name__}", 
-                             f"{model._meta.verbose_name}")
-                        )
-            
-            # Create forms for field mapping
-            FieldMapFormSet = formset_factory(FieldMapForm, extra=len(csv_headers))
-            initial_data = [{'csv_header': header} for header in csv_headers]
-            field_map_formset = FieldMapFormSet(initial=initial_data)
     
     return render(request, 'url84t_importer/create_data_map.html', {
-        'preview_form': preview_form,
-        'data_map_form': data_map_form,
-        'field_map_formset': field_map_formset,
-        'csv_headers': csv_headers,
-        'available_models': available_models if 'available_models' in locals() else [],
-        'enumerate_headers': list(enumerate(csv_headers)) if csv_headers else [],  # Add this line
+        'preview_form': preview_form
     })
 
 def get_model_fields(request):

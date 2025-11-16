@@ -99,7 +99,7 @@
 
 <script>
 $(document).ready(function() {
-    // When model selector changes, fetch fields
+    // When model selector changes, fetch fields and relations
     $('#model-selector').change(function() {
         var selectedModel = $(this).val();
         if (selectedModel) {
@@ -108,25 +108,87 @@ $(document).ready(function() {
                 data: { 'model': selectedModel },
                 dataType: 'json',
                 success: function(data) {
-                    // Populate all model field dropdowns with the same options
+                    // Clear and populate model field dropdowns
                     $('.model-field-select').each(function() {
                         var select = $(this);
                         select.empty();
                         select.append('<option value="">-- Select field --</option>');
                         
-                        // Add each field as an option
-                        $.each(data.fields, function(i, field) {
-                            select.append(
-                                $('<option></option>')
-                                    .attr('value', field.path)
-                                    .text(field.name + ' (' + field.type + ')')
-                            );
-                        });
+                        // Regular fields group
+                        if (data.fields.length > 0) {
+                            var regularFields = $('<optgroup label="Regular Fields"></optgroup>');
+                            $.each(data.fields, function(i, field) {
+                                regularFields.append(
+                                    $('<option></option>')
+                                        .attr('value', field.path)
+                                        .text(field.name + ' (' + field.type + ')')
+                                );
+                            });
+                            select.append(regularFields);
+                        }
+                        
+                        // Relations fields group
+                        if (data.relations.length > 0) {
+                            var relationsGroup = $('<optgroup label="Related Models"></optgroup>');
+                            $.each(data.relations, function(i, relation) {
+                                // Add the relation itself
+                                relationsGroup.append(
+                                    $('<option></option>')
+                                        .attr('value', relation.path)
+                                        .attr('data-related-model', relation.related_model)
+                                        .text(relation.name + ' (' + relation.type + ')')
+                                );
+                                
+                                // Load related model fields when this option is selected
+                                select.on('change', function() {
+                                    if ($(this).val() === relation.path) {
+                                        loadRelatedModelFields(relation.related_model, select);
+                                    }
+                                });
+                            });
+                            select.append(relationsGroup);
+                        }
                     });
                 }
             });
         }
     });
+    
+    // Function to load fields from a related model
+    function loadRelatedModelFields(modelPath, selectElement) {
+        $.ajax({
+            url: '{% url "get_model_fields" %}',
+            data: { 'model': modelPath },
+            dataType: 'json',
+            success: function(data) {
+                // Create a new select for related fields
+                var relatedSelect = $('<select class="form-control related-field-select mt-2"></select>');
+                relatedSelect.append('<option value="">-- Select related field --</option>');
+                
+                $.each(data.fields, function(i, field) {
+                    relatedSelect.append(
+                        $('<option></option>')
+                            .attr('value', field.path)
+                            .text(field.name + ' (' + field.type + ')')
+                    );
+                });
+                
+                // Add after the main select
+                selectElement.parent().append(relatedSelect);
+                
+                // When the related field is selected, update the hidden input
+                relatedSelect.on('change', function() {
+                    var mainField = selectElement.val();
+                    var relatedField = $(this).val();
+                    if (mainField && relatedField) {
+                        // Store the full path: main_model.relation.related_field
+                        var fullPath = mainField + '>' + relatedField.split('.').pop();
+                        selectElement.attr('data-full-path', fullPath);
+                    }
+                });
+            }
+        });
+    }
 });
 </script>
 

@@ -8,22 +8,6 @@ from .services.csv_import_service import CSVImportService  # Import the service
 from .forms import CSVPreviewForm, DataMapForm, FieldMapFormSet, FieldMapForm, CSVUploadForm
 from .models import DataMap, FieldMap
 
-# def get_model_fields(request):
-#     """
-#     Returns a list of fields for the specified model.
-#     """
-#     app_label = request.GET.get('app_label')
-#     model_name = request.GET.get('model_name')
-
-#     try:
-#         Model = apps.get_model(app_label, model_name)
-#         fields = [field.name for field in Model._meta.get_fields() if not field.is_relation]
-#         return JsonResponse({'fields': fields})
-#     except LookupError:
-#         return JsonResponse({'error': 'Invalid app label or model name'}, status=400)
-#     except Exception as e:
-#         return JsonResponse({'error': str(e)}, status=500)
-
    
 def upload_csv(request):
     if request.method == 'POST':
@@ -131,20 +115,31 @@ def create_data_map(request):
     })
 
 def get_model_fields(request):
-    """AJAX endpoint to get model fields for the selected model."""
+    """AJAX endpoint to get model fields and relations for the selected model."""
     app_label, model_name = request.GET.get('model').split('.')
     
     try:
         Model = apps.get_model(app_label, model_name)
         fields = []
+        relations = []
         
-        # Get fields
+        # Get regular fields
         for field in Model._meta.get_fields():
             if not field.is_relation:
                 fields.append({
                     'name': field.name,
                     'type': field.get_internal_type(),
                     'path': f"{app_label}.{model_name}.{field.name}"
+                })
+            # Get relations (ForeignKey, OneToOne, ManyToMany)
+            elif hasattr(field, 'related_model') and field.related_model:
+                related_app = field.related_model._meta.app_label
+                related_model = field.related_model.__name__
+                relations.append({
+                    'name': field.name,
+                    'type': field.__class__.__name__,
+                    'path': f"{app_label}.{model_name}.{field.name}",
+                    'related_model': f"{related_app}.{related_model}"
                 })
         
         # Add "Ignore" option
@@ -154,6 +149,9 @@ def get_model_fields(request):
             'path': 'ignore'
         })
                 
-        return JsonResponse({'fields': fields})
+        return JsonResponse({
+            'fields': fields,
+            'relations': relations
+        })
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=400)

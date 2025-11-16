@@ -178,54 +178,62 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     // Function to load fields from a related model
-    function loadRelatedModelFields(modelPath, selectElement) {
-        fetch('{% url "get_model_fields" %}?model=' + encodeURIComponent(modelPath))
-            .then(response => response.json())
-            .then(data => {
-                // Create a new select for related fields
-                const relatedSelect = document.createElement('select');
-                relatedSelect.className = 'form-control related-field-select mt-2';
-                relatedSelect.innerHTML = '<option value="">-- Select related field --</option>';
-                
-                if (data.fields && data.fields.length > 0) {
-                    data.fields.forEach(function(field) {
-                        const option = document.createElement('option');
-                        option.value = field.path;
-                        option.textContent = field.name + ' (' + field.type + ')';
-                        relatedSelect.appendChild(option);
-                    });
-                    
-                    // Add after the main select
-                    selectElement.parentNode.appendChild(relatedSelect);
-                    
-                    // When the related field is selected, update the form value
-                    relatedSelect.addEventListener('change', function() {
-                        const mainField = selectElement.value;
-                        const relatedField = this.value;
-                        if (mainField && relatedField) {
-                            // Store the full path: main_model.relation.related_field
-                            const fullPath = mainField + '>' + relatedField.split('.').pop();
-                            
-                            // Create a hidden input with the same name as the select
-                            let hiddenInput = selectElement.parentNode.querySelector('input[type="hidden"][name="' + selectElement.name + '"]');
-                            if (!hiddenInput) {
-                                hiddenInput = document.createElement('input');
-                                hiddenInput.type = 'hidden';
-                                hiddenInput.name = selectElement.name;
-                                selectElement.parentNode.appendChild(hiddenInput);
-                            }
-                            hiddenInput.value = fullPath;
-                            
-                            // Also store in a data attribute for reference
-                            selectElement.dataset.fullPath = fullPath;
-                        }
-                    });
-                }
-            })
-            .catch(error => {
-                console.error('Error fetching related model fields:', error);
-            });
+    // Function to load fields from a related model
+function loadRelatedModelFields(modelPath, selectElement) {
+    // Remove any previously added related field selects
+    const existingRelatedSelect = selectElement.parentNode.querySelector('.related-field-select');
+    if (existingRelatedSelect) {
+        existingRelatedSelect.remove();
     }
+    
+    // Store original value
+    const originalValue = selectElement.value;
+    
+    fetch('{% url "get_model_fields" %}?model=' + encodeURIComponent(modelPath))
+        .then(response => response.json())
+        .then(data => {
+            // Create a new select for related fields
+            const relatedSelect = document.createElement('select');
+            relatedSelect.className = 'form-control related-field-select mt-2';
+            relatedSelect.innerHTML = '<option value="">-- Select related field --</option>';
+            
+            if (data.fields && data.fields.length > 0) {
+                data.fields.forEach(function(field) {
+                    const option = document.createElement('option');
+                    option.value = field.path;
+                    option.textContent = field.name + ' (' + field.type + ')';
+                    relatedSelect.appendChild(option);
+                });
+                
+                // Add after the main select
+                selectElement.parentNode.appendChild(relatedSelect);
+                
+                // Create hidden input to store the full path
+                const hiddenInput = document.createElement('input');
+                hiddenInput.type = 'hidden';
+                hiddenInput.name = selectElement.name;
+                hiddenInput.className = 'relation-full-path';
+                selectElement.parentNode.appendChild(hiddenInput);
+                
+                // Keep the original select for UI purposes but use hidden input for form submission
+                selectElement.name = selectElement.name + '_display';
+                
+                // When the related field is selected, update the hidden input
+                relatedSelect.addEventListener('change', function() {
+                    const mainField = originalValue;
+                    const relatedField = this.value;
+                    if (mainField && relatedField) {
+                        // Create the full path: main_model.relation>field
+                        const fullPath = mainField + '>' + relatedField.split('.').pop();
+                        hiddenInput.value = fullPath;
+                    }
+                });
+            }
+        })
+        .catch(error => {
+            console.error('Error fetching related model fields:', error);
+        });
+}
 });
 </script>
 

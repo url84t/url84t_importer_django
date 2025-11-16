@@ -4,8 +4,8 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.apps import apps
 from django.forms import formset_factory
-from .services.csv_import_service import CSVImportService  # Import the service
-from .forms import CSVPreviewForm, DataMapForm, FieldMapFormSet, FieldMapForm, CSVUploadForm
+from .services.csv_import_service import CSVImportService
+from .forms import CSVPreviewForm, DataMapForm, FieldMapForm, CSVUploadForm
 from .models import DataMap, FieldMap
 
    
@@ -37,6 +37,9 @@ def upload_csv(request):
 
 def create_data_map(request):
     """View for creating a new data map with CSV preview and field mapping."""
+    # Define FieldMapFormSet at the function level to ensure it's available in all branches
+    FieldMapFormSet = formset_factory(FieldMapForm, extra=0)
+    
     if request.method == 'POST':
         # Check if this is the first step (CSV preview) or second step (form submission)
         if 'preview_csv' in request.POST:
@@ -67,8 +70,7 @@ def create_data_map(request):
                                  f"{model._meta.verbose_name}")
                             )
                 
-                # Create forms for field mapping
-                FieldMapFormSet = formset_factory(FieldMapForm, extra=len(csv_headers))
+                # Create forms for field mapping - note we use the formset_factory defined above
                 initial_data = [{'csv_header': header} for header in csv_headers]
                 field_map_formset = FieldMapFormSet(initial=initial_data)
                 
@@ -78,7 +80,7 @@ def create_data_map(request):
                     'field_map_formset': field_map_formset,
                     'csv_headers': csv_headers,
                     'available_models': available_models,
-                    'enumerate_headers': list(enumerate(csv_headers)),  # Add this line
+                    'enumerate_headers': list(enumerate(csv_headers)),
                 })
             else:
                 # Invalid form, show errors

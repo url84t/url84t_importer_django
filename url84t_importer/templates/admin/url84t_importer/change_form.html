@@ -1,0 +1,54 @@
+{% extends "admin/change_form.html" %}
+
+{% block admin_form_field_sets %}
+    {{ block.super }}
+<h3 style="color:rebeccapurple">CUSTOM TEMPLATE THINGY</h3>
+    <script>
+        (function($) {
+            $(document).ready(function() {
+                // Function to fetch and populate model fields
+                function populateModelFields(dataMapId) {
+                    var appLabel = $('#id_fieldmap_set-' + dataMapId + '-model_select option:selected').val();
+                    var modelName = $('#id_fieldmap_set-' + dataMapId + '-model_select option:selected').text();
+
+                    $.ajax({
+                        url: '{% url "get_model_fields" %}',
+                        data: {
+                            app_label: appLabel,
+                            model_name: modelName
+                        },
+                        dataType: 'json',
+                        success: function(data) {
+                            var fieldSelect = $('#id_fieldmap_set-' + dataMapId + '-model_field_select');
+                            fieldSelect.empty();  // Clear existing options
+                            $.each(data.fields, function(index, field) {
+                                fieldSelect.append($('<option>', {
+                                    value: field,
+                                    text: field
+                                }));
+                            });
+                        },
+                        error: function(xhr, status, error) {
+                            console.error("Error fetching model fields:", error);
+                        }
+                    });
+                }
+
+                // Bind change event to model selection dropdown
+                $('select[id^="id_fieldmap_set-"][id$="-model_select"]').change(function() {
+                    var dataMapId = $(this).attr('id').split('-')[1];
+                    populateModelFields(dataMapId);
+                });
+
+                // Initial population for existing DataMaps
+                $('select[id^="id_fieldmap_set-"][id$="-model_select"]').each(function() {
+                    var dataMapId = $(this).attr('id').split('-')[1];
+                    populateModelFields(dataMapId);
+                });
+            });
+        })(django.jQuery);
+    </script>
+    {% for inline_admin_form in inline_admin_formset.forms %}
+        {{ inline_admin_form.model_field }}
+    {% endfor %}
+{% endblock %}

@@ -17,8 +17,8 @@ class CSVImportService(ImportServiceInterface):
 
         stats = {'processed': 0, 'imported': 0, 'errors': 0, 'error_details': []}
 
-        with open(file_path, 'r', encoding='utf-8') as csvfile:
-            reader = csv.DictReader(csvfile)
+        with open(file_path, 'r', encoding=data_map.encoding) as csvfile:
+            reader = csv.DictReader(csvfile, delimiter=data_map.delimiter)
             for row in reader:
                 stats['processed'] += 1
                 try:
@@ -59,10 +59,3 @@ class CSVImportService(ImportServiceInterface):
                 instance.save()
         except Exception as e:
              raise ValueError(f"Error creating model instance: {e}")
-
-
-
-# Example Usage (in views.py or a management command):
-# csv_service = CSVImportService()
-# stats = csv_service.import_data('/path/to/your/file.csv', data_map_id=1)
-# print(stats)

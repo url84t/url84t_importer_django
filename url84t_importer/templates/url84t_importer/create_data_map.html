@@ -163,15 +163,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 const selectedValue = this.value;
                 const selectedOption = this.options[this.selectedIndex];
                 
-                // Check if this is a relation field
-                if (selectedOption && selectedOption.dataset.relatedModel) {
-                    loadRelatedModelFields(selectedOption.dataset.relatedModel, this);
-                }
-                
                 // Remove any previously added related field selects if changing selection
                 const existingRelatedSelect = this.parentNode.querySelector('.related-field-select');
                 if (existingRelatedSelect) {
                     existingRelatedSelect.remove();
+                }
+                
+                // Check if this is a relation field
+                if (selectedOption && selectedOption.dataset.relatedModel) {
+                    loadRelatedModelFields(selectedOption.dataset.relatedModel, this);
                 }
             });
         });
@@ -198,7 +198,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     // Add after the main select
                     selectElement.parentNode.appendChild(relatedSelect);
                     
-                    // When the related field is selected, update the hidden input
+                    // When the related field is selected, update the form value
                     relatedSelect.addEventListener('change', function() {
                         const mainField = selectElement.value;
                         const relatedField = this.value;
@@ -206,9 +206,15 @@ document.addEventListener('DOMContentLoaded', function() {
                             // Store the full path: main_model.relation.related_field
                             const fullPath = mainField + '>' + relatedField.split('.').pop();
                             
-                            // Update the original select with the full path
-                            // This ensures the form submission includes the correct value
-                            selectElement.value = fullPath;
+                            // Create a hidden input with the same name as the select
+                            let hiddenInput = selectElement.parentNode.querySelector('input[type="hidden"][name="' + selectElement.name + '"]');
+                            if (!hiddenInput) {
+                                hiddenInput = document.createElement('input');
+                                hiddenInput.type = 'hidden';
+                                hiddenInput.name = selectElement.name;
+                                selectElement.parentNode.appendChild(hiddenInput);
+                            }
+                            hiddenInput.value = fullPath;
                             
                             // Also store in a data attribute for reference
                             selectElement.dataset.fullPath = fullPath;

@@ -6,6 +6,11 @@ class Url84TImporterConfig(AppConfig):
     name = 'url84t_importer'
     path = os.path.dirname(os.path.abspath(__file__))
     
-    def ready(self):
-        # Any initialization code you need
+def ready(self):
+    # Safe initialization to prevent issues during testing
+    try:
+        # Your initialization code
         pass
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).warning(f"Error during initialization: {e}")

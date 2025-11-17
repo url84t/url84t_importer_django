@@ -98,35 +98,142 @@
 </div>
 
 <script>
-$(document).ready(function() {
-    // When model selector changes, fetch fields
-    $('#model-selector').change(function() {
-        var selectedModel = $(this).val();
-        if (selectedModel) {
-            $.ajax({
-                url: '{% url "get_model_fields" %}',
-                data: { 'model': selectedModel },
-                dataType: 'json',
-                success: function(data) {
-                    // Populate all model field dropdowns with the same options
-                    $('.model-field-select').each(function() {
-                        var select = $(this);
-                        select.empty();
-                        select.append('<option value="">-- Select field --</option>');
-                        
-                        // Add each field as an option
-                        $.each(data.fields, function(i, field) {
-                            select.append(
-                                $('<option></option>')
-                                    .attr('value', field.path)
-                                    .text(field.name + ' (' + field.type + ')')
-                            );
+document.addEventListener('DOMContentLoaded', function() {
+    // Only run model selection code if we're on step 2
+    const modelSelector = document.getElementById('model-selector');
+    
+    if (modelSelector) {
+        // When model selector changes, fetch fields and relations
+        modelSelector.addEventListener('change', function() {
+            const selectedModel = this.value;
+            if (selectedModel) {
+                fetch('{% url "get_model_fields" %}?model=' + encodeURIComponent(selectedModel))
+                    .then(response => response.json())
+                    .then(data => {
+                        // Clear and populate model field dropdowns
+                        document.querySelectorAll('.model-field-select').forEach(function(select) {
+                            // Clear existing options
+                            select.innerHTML = '<option value="">-- Select field --</option>';
+                            
+                            // Regular fields group
+                            if (data.fields && data.fields.length > 0) {
+                                const regularFields = document.createElement('optgroup');
+                                regularFields.label = "Regular Fields";
+                                
+                                data.fields.forEach(function(field) {
+                                    const option = document.createElement('option');
+                                    option.value = field.path;
+                                    option.textContent = field.name + ' (' + field.type + ')';
+                                    regularFields.appendChild(option);
+                                });
+                                
+                                select.appendChild(regularFields);
+                            }
+                            
+                            // Relations fields group
+                            if (data.relations && data.relations.length > 0) {
+                                const relationsGroup = document.createElement('optgroup');
+                                relationsGroup.label = "Related Models";
+                                
+                                data.relations.forEach(function(relation) {
+                                    // Add the relation itself
+                                    const option = document.createElement('option');
+                                    option.value = relation.path;
+                                    option.dataset.relatedModel = relation.related_model;
+                                    option.textContent = relation.name + ' (' + relation.type + ')';
+                                    relationsGroup.appendChild(option);
+                                });
+                                
+                                select.appendChild(relationsGroup);
+                            }
                         });
+                    })
+                    .catch(error => {
+                        console.error('Error fetching model fields:', error);
                     });
+            }
+        });
+    }
+    
+    // Add change event listeners to all model field selects (only if they exist)
+    const modelFieldSelects = document.querySelectorAll('.model-field-select');
+    if (modelFieldSelects.length > 0) {
+        modelFieldSelects.forEach(function(select) {
+            select.addEventListener('change', function() {
+                const selectedValue = this.value;
+                const selectedOption = this.options[this.selectedIndex];
+                
+                // Remove any previously added related field selects if changing selection
+                const existingRelatedSelect = this.parentNode.querySelector('.related-field-select');
+                if (existingRelatedSelect) {
+                    existingRelatedSelect.remove();
+                }
+                
+                // Check if this is a relation field
+                if (selectedOption && selectedOption.dataset.relatedModel) {
+                    loadRelatedModelFields(selectedOption.dataset.relatedModel, this);
                 }
             });
-        }
-    });
+        });
+    }
+    
+    // Function to load fields from a related model
+    // Function to load fields from a related model
+function loadRelatedModelFields(modelPath, selectElement) {
+    // Remove any previously added related field selects
+    const existingRelatedSelect = selectElement.parentNode.querySelector('.related-field-select');
+    if (existingRelatedSelect) {
+        existingRelatedSelect.remove();
+    }
+    
+    // Store original value
+    const originalValue = selectElement.value;
+    
+    fetch('{% url "get_model_fields" %}?model=' + encodeURIComponent(modelPath))
+        .then(response => response.json())
+        .then(data => {
+            // Create a new select for related fields
+            const relatedSelect = document.createElement('select');
+            relatedSelect.className = 'form-control related-field-select mt-2';
+            relatedSelect.innerHTML = '<option value="">-- Select related field --</option>';
+            
+            if (data.fields && data.fields.length > 0) {
+                data.fields.forEach(function(field) {
+                    const option = document.createElement('option');
+                    option.value = field.path;
+                    option.textContent = field.name + ' (' + field.type + ')';
+                    relatedSelect.appendChild(option);
+                });
+                
+                // Add after the main select
+                selectElement.parentNode.appendChild(relatedSelect);
+                
+                // Create hidden input to store the full path
+                const hiddenInput = document.createElement('input');
+                hiddenInput.type = 'hidden';
+                hiddenInput.name = selectElement.name;
+                hiddenInput.className = 'relation-full-path';
+                selectElement.parentNode.appendChild(hiddenInput);
+                
+                // Keep the original select for UI purposes but use hidden input for form submission
+                selectElement.name = selectElement.name + '_display';
+                
+                // When the related field is selected, update the hidden input
+                relatedSelect.addEventListener('change', function() {
+                    const mainField = originalValue;
+                    const relatedField = this.value;
+                    if (mainField && relatedField) {
+                        // Create the full path: main_model.relation>field
+                        const fullPath = mainField + '>' + relatedField.split('.').pop();
+                        hiddenInput.value = fullPath;
+                    }
+                });
+            }
+        })
+        .catch(error => {
+            console.error('Error fetching related model fields:', error);
+        });
+}
 });
 </script>
 

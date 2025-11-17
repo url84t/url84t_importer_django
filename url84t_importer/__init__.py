@@ -1,0 +1,1 @@
+default_app_config = 'url84t_importer.apps.Url84TImporterConfig'

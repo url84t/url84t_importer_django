@@ -2,7 +2,7 @@ import csv
 from typing import Dict
 from .import_service_interface import ImportServiceInterface
 from django.apps import apps  # Import apps to dynamically access models
-from django.db import transaction
+from django.db import transaction, models
 from url84t_importer.models import DataMap, FieldMap
 
 

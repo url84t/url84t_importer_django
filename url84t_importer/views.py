@@ -35,6 +35,7 @@ def upload_csv(request):
                     os.unlink(temp_file_path)
 
 
+# Fixed version of create_data_map in views.py
 def create_data_map(request):
     """View for creating a new data map with CSV preview and field mapping."""
     # Define FieldMapFormSet at the function level to ensure it's available in all branches
@@ -108,6 +109,9 @@ def create_data_map(request):
                 
                 messages.success(request, "Data map created successfully.")
                 return redirect('upload_csv')  # Redirect to upload page
+            
+            # If the form is invalid, we still need to define preview_form to avoid the UnboundLocalError
+            preview_form = CSVPreviewForm()
     else:
         # Initial GET - show CSV upload form
         preview_form = CSVPreviewForm()

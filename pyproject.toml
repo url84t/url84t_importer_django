@@ -4,16 +4,41 @@ version = "0.1.0"
 description = "Mappable importer for data importing from files into Django models."
 readme = "README.md"
 requires-python = ">=3.9"
+license = {text = "MIT"}
+authors = [
+    {name = "Your Name", email = "your.email@example.com"}
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Web Environment",
+    "Framework :: Django",
+    "Framework :: Django :: 4.2",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
 dependencies = [
     "django>=4.2.26",
     "pandas>=2.3.3",
     "python-decouple>=3.8",
 ]
 
+[project.urls]
+Homepage = "https://github.com/yourusername/url84t-importer-django"
+Issues = "https://github.com/yourusername/url84t-importer-django/issues"
+
 [build-system]
 requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
+[tool.setuptools]
+packages = ["url84t_importer"]
+include-package-data = true
+
+[tool.setuptools.package-data]
+url84t_importer = ["templates/**/*", "static/**/*"]
 
 [dependency-groups]
 dev = [

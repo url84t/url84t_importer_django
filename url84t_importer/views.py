@@ -42,6 +42,7 @@ def create_data_map(request):
     FieldMapFormSet = formset_factory(FieldMapForm, extra=0)
     
     if request.method == 'POST':
+        
         # Check if this is the first step (CSV preview) or second step (form submission)
         if 'preview_csv' in request.POST:
             # Handle CSV preview
